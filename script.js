@@ -28,24 +28,37 @@ let discount = 0;
    LOADER
 ========================= */
 
-window.addEventListener("load", () => {
+function hideLoader() {
 
-const loader =
-document.getElementById("loader");
+    const loader = document.getElementById("loader");
 
-setTimeout(() => {
+    if (!loader || loader.dataset.hidden === "true") return;
 
-loader.classList.add("loader-hide");
+    loader.dataset.hidden = "true";
 
-setTimeout(() => {
+    loader.classList.add("loader-hide");
 
-loader.style.display = "none";
+    setTimeout(() => {
 
-}, 600);
+        loader.style.display = "none";
 
-}, 1000);
+    }, 600);
 
-});
+}
+
+if (document.readyState === "loading") {
+
+    document.addEventListener("DOMContentLoaded", hideLoader, { once: true });
+
+} else {
+
+    hideLoader();
+
+}
+
+// Pengaman jika proses pemuatan halaman tertunda
+setTimeout(hideLoader, 4000);
+
 
 /* =========================
    DARK MODE
