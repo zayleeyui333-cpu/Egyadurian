@@ -879,6 +879,8 @@ function updateGallery(){
 
 modalImage.src =
 currentImages[currentIndex];
+modalImage.alt =
+`${modalTitle.innerText} - foto produk EGYA DURIAN`;
 
 const counter =
 document.getElementById(
@@ -1369,6 +1371,8 @@ galleryModalImage.style.display = "block";
 
 galleryModalImage.src =
 currentItem.src;
+galleryModalImage.alt =
+currentItem.alt || "Foto galeri EGYA DURIAN";
 
 }
 
