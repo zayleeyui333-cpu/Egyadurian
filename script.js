@@ -1225,9 +1225,9 @@ function preloadImages(){
 const images = [
 
 "assets/hero.jpg",
-"assets/musangking.png",
-"assets/blackthorn.png",
-"assets/monthong.png",
+"assets/musangking.webp",
+"assets/blackthorn.webp",
+"assets/monthong.webp",
 "assets/kupas.jpg",
 "assets/pancake.jpg"
 
