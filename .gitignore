@@ -1,5 +1,10 @@
-# Do not add secrets or local credential files to Git.
+# Local credentials and environment files must never be committed.
 .env
 .env.*
+!.env.example
 
+# Dependencies and generated local output.
 node_modules/
+.DS_Store
+Thumbs.db
+.vercel/
