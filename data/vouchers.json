@@ -4,11 +4,5 @@
     "code": "HEMAT",
     "discountPercent": 10,
     "active": true
-  },
-  {
-    "id": "d3867b3a-5a20-4b8d-8484-c84f260cf4bf",
-    "code": "MAKAN",
-    "discountPercent": 15,
-    "active": true
   }
 ]
