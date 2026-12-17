@@ -820,7 +820,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
       const heroStats = [0,1,2].map(i => {
         const item = (s.heroStats || [])[i] || { value: '', label: '' };
         return `<article class="site-faq-card"><h3 style="font-size:13px;margin:0 0 10px">Statistik halaman depan ${i + 1}</h3><div class="form-grid">
-          ${field('Angka (tanpa titik/koma)', `site-hero-stat-${i}-value`, item.value, 'text')}
+          ${field('Nilai statistik', `site-hero-stat-${i}-value`, item.value, 'text')}
           ${field('Label', `site-hero-stat-${i}-label`, item.label)}
         </div></article>`;
       }).join('');

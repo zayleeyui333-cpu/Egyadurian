@@ -334,7 +334,10 @@ function extractSiteSettings(html) {
   const testimonialRegion = getRegion(html, /<section\b(?=[^>]*\bid=["']testimonials["'])[\s\S]*?<\/section>/i, 'testimonials').text;
   const contactRegion = getRegion(html, /<section\b(?=[^>]*\bid=["']contact["'])[\s\S]*?<\/section>/i, 'contact').text;
   const faviconMatch = [...html.matchAll(/<link\b[^>]*>/gi)].find(match => /(?:^|\s)icon(?:\s|$)/i.test(getAttribute(match[0], 'rel')));
-  const heroStatValues = heroStatsRegion ? [...heroStatsRegion.text.matchAll(/<h3\b[^>]*class=["'][^"']*\bcounter\b[^"']*["'][^>]*>/gi)].map(match => getAttribute(match[0], 'data-target')) : [];
+  const heroStatValues = heroStatsRegion ? [...heroStatsRegion.text.matchAll(/<h3\b([^>]*)>([\s\S]*?)<\/h3>/gi)].map(match => {
+    const opening = `<h3${match[1]}>`;
+    return getAttribute(opening, 'data-target') || plainText(match[2]);
+  }) : [];
   const heroStatLabels = heroStatsRegion ? [...heroStatsRegion.text.matchAll(/<span\b[^>]*>([\s\S]*?)<\/span>/gi)].map(match => plainText(match[1])) : [];
   const lowerStatCards = lowerStatsRegion ? extractAllDivsByClass(lowerStatsRegion.text, 'stat-box') : [];
   const phoneSource = getTagTextById(html, 'p', 'modalDesc');
@@ -808,10 +811,14 @@ function updateHeroButtons(block, buttons) {
 }
 function updateHeroStatData(block, stats) {
   let index = 0;
-  let updated = block.replace(/<h3\b[^>]*class=["'][^"']*\bcounter\b[^"']*["'][^>]*>[\s\S]*?<\/h3>/gi, tag => {
+  let updated = block.replace(/<h3\b[^>]*>[\s\S]*?<\/h3>/gi, tag => {
     const opening = (tag.match(/^<h3\b[^>]*>/i) || [''])[0];
     const item = stats[index++];
-    return item ? tag.replace(opening, setAttribute(opening, 'data-target', item.value)) : tag;
+    if (!item) return tag;
+    const nextOpening = classTokens(opening).includes('counter')
+      ? setAttribute(opening, 'data-target', item.value)
+      : opening;
+    return `${nextOpening}${htmlEscape(item.value)}</h3>`;
   });
   stats.forEach((item, spanIndex) => { updated = replaceTagByIndex(updated, 'span', spanIndex, item.label); });
   return updated;
@@ -1288,7 +1295,7 @@ function validatePayload(value, defaultSiteSettings = {}) {
     checkoutButtonLabel: siteText(rawSite.checkoutButtonLabel, 'Teks tombol checkout', 80),
     productAddButtonLabel: siteText(rawSite.productAddButtonLabel, 'Teks tombol tambah produk', 80),
     toastText: siteText(rawSite.toastText, 'Teks notifikasi', 120),
-    heroStats: validateStatList(rawSite.heroStats, 3, 'Statistik hero', true),
+    heroStats: validateStatList(rawSite.heroStats, 3, 'Statistik hero'),
     lowerStats: validateStatList(rawSite.lowerStats, 4, 'Statistik bawah'),
     navLabels,
     footerNavLabels,
