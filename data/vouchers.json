@@ -1,11 +1,5 @@
 [
   {
-    "id": "e169b033-9497-453b-bebc-67989c5f2c75",
-    "code": "HEMAT",
-    "discountPercent": 12,
-    "active": false
-  },
-  {
     "id": "0ad7e4b6-e2cf-4dc0-b33a-b511e1d5f87b",
     "code": "YAYA",
     "discountPercent": 10,
