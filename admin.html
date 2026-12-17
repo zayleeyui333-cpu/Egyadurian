@@ -645,8 +645,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
       let data = {};
       try { data = await response.json(); } catch {}
       if (!response.ok || data.ok === false) {
-        const error = new Error(response.status === 409 ? 'Data voucher berubah bersamaan. Daftar terbaru perlu dimuat sebelum perubahan dicoba lagi.' : (data.message || 'Permintaan gagal. Coba kembali.'));
+        const error = new Error(data.message || 'Permintaan gagal. Coba kembali.');
         error.status = response.status;
+        error.code = data.code || '';
         throw error;
       }
       return data;
@@ -672,15 +673,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
         return;
       }
       rows.innerHTML = voucherItems.map(voucher => {
-        const protectedVoucher = String(voucher.code).toUpperCase() === 'HEMAT';
-        const protectedAttr = protectedVoucher ? ' disabled title="Voucher resmi HEMAT dilindungi"' : '';
         return `<tr>
         <td><strong>${esc(voucher.code)}</strong></td><td>${Number(voucher.discountPercent)}%</td>
         <td>${voucher.active ? 'Aktif' : 'Nonaktif'}</td>
         <td><div class="voucher-actions">
-          <button class="secondary" type="button" data-voucher-action="edit" data-id="${esc(voucher.id)}"${protectedAttr}>Edit</button>
-          <button class="secondary" type="button" data-voucher-action="toggle" data-id="${esc(voucher.id)}" aria-label="${voucher.active ? 'Nonaktifkan' : 'Aktifkan'} ${esc(voucher.code)}"${protectedAttr}>${voucher.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
-          <button class="danger" type="button" data-voucher-action="delete" data-id="${esc(voucher.id)}"${protectedAttr}>Hapus</button>
+          <button class="secondary" type="button" data-voucher-action="edit" data-id="${esc(voucher.id)}">Edit</button>
+          <button class="secondary" type="button" data-voucher-action="toggle" data-id="${esc(voucher.id)}" aria-label="${voucher.active ? 'Nonaktifkan' : 'Aktifkan'} ${esc(voucher.code)}">${voucher.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+          <button class="danger" type="button" data-voucher-action="delete" data-id="${esc(voucher.id)}">Hapus</button>
         </div></td>
       </tr>`;
       }).join('');
@@ -708,7 +707,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
         voucherStatus('Voucher tersimpan pada GitHub.', 'success');
       } catch (error) {
         voucherStatus(error.message, 'error');
-        if (error.status === 409) { try { await loadVouchers(); voucherStatus('Data berubah bersamaan. Daftar terbaru sudah dimuat; periksa sebelum mencoba lagi.', 'error'); } catch {} }
+        if (error.code === 'VOUCHER_CONFLICT') { try { await loadVouchers(); voucherStatus('Data voucher berubah bersamaan. Daftar terbaru sudah dimuat; periksa sebelum mencoba lagi.', 'error'); } catch {} }
       }
       finally { setVoucherBusy(false); }
     });
@@ -740,7 +739,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
         renderVouchers(result.vouchers);
         voucherStatus(action === 'delete' ? 'Voucher dihapus.' : 'Status voucher diperbarui.', 'success');
         if (editingVoucherId === voucher.id) resetVoucherForm();
-      } catch (error) { voucherStatus(error.message, 'error'); }
+      } catch (error) {
+        voucherStatus(error.message, 'error');
+        if (error.code === 'VOUCHER_CONFLICT') { try { await loadVouchers(); voucherStatus('Data voucher berubah bersamaan. Daftar terbaru sudah dimuat; periksa sebelum mencoba lagi.', 'error'); } catch {} }
+      }
       finally { setVoucherBusy(false); }
     });
     function rupiahInput(value) { return String(Number(value) || 0); }

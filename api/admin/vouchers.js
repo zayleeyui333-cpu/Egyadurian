@@ -19,17 +19,9 @@ module.exports = async function handler(req, res) {
       vouchers = saveVoucher(stored.vouchers, { ...body, id: crypto.randomUUID() }, 'create');
       message = 'Create EGYA DURIAN voucher';
     } else if (req.method === 'PATCH') {
-      const protectedVoucher = stored.vouchers.find(item => item.code === 'HEMAT');
-      if (protectedVoucher && body.id === protectedVoucher.id) {
-        return sendJson(res, 409, { ok: false, message: 'Voucher HEMAT adalah voucher resmi dan tidak dapat diubah melalui dashboard ini.' });
-      }
       vouchers = saveVoucher(stored.vouchers, body, 'update');
       message = 'Update EGYA DURIAN voucher';
     } else {
-      const protectedVoucher = stored.vouchers.find(item => item.code === 'HEMAT');
-      if (protectedVoucher && body.id === protectedVoucher.id) {
-        return sendJson(res, 409, { ok: false, message: 'Voucher HEMAT adalah voucher resmi dan tidak dapat dihapus melalui dashboard ini.' });
-      }
       vouchers = removeVoucher(stored.vouchers, body.id);
       message = 'Delete EGYA DURIAN voucher';
     }
@@ -37,6 +29,11 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 200, { ok: true, vouchers, message: 'Perubahan voucher disimpan.' });
   } catch (error) {
     const status = Number.isInteger(error.status) ? error.status : 500;
-    return sendJson(res, status, { ok: false, message: status >= 500 ? 'Gagal membaca atau menyimpan voucher. Periksa konfigurasi server.' : error.message });
+    const conflict = status === 409 && /\bsha\b|conflict/i.test(String(error.message || ''));
+    return sendJson(res, status, {
+      ok: false,
+      code: conflict ? 'VOUCHER_CONFLICT' : 'VOUCHER_REJECTED',
+      message: status >= 500 ? 'Gagal membaca atau menyimpan voucher. Periksa konfigurasi server.' : error.message,
+    });
   }
 };
