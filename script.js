@@ -153,10 +153,9 @@ slides[currentSlide]
 
 }
 
-setInterval(
-promoSlider,
-3000
-);
+if(slides.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    setInterval(promoSlider,3000);
+}
 
 /* =========================
    FAQ
@@ -198,7 +197,7 @@ function applyProductFilters(){
             .filter(Boolean).join(" ").toLocaleLowerCase("id-ID");
         const categoryMatches = activeCategory === "all" || categoryKey === activeCategory;
         const searchMatches = !keyword || searchable.includes(keyword);
-        const wishlistMatches = !wishlistOnly || wishlist.includes(index);
+        const wishlistMatches = !wishlistOnly || wishlist.includes(getStableProductId(card,index));
         card.hidden = !(categoryMatches && searchMatches && wishlistMatches);
         if(!card.hidden) visibleCount += 1;
     });
@@ -218,7 +217,11 @@ function applyProductFilters(){
 }
 
 if(searchInput){
-    searchInput.addEventListener("input", applyProductFilters);
+    searchInput.addEventListener("input", () => {
+        disableWishlistFilter();
+        filterBtns.forEach(button => button.classList.toggle("active", button.dataset.category === "all"));
+        applyProductFilters();
+    });
 }
 
 /* =========================
@@ -235,6 +238,8 @@ filterBtns.forEach(btn => {
 btn.addEventListener(
 "click",
 () => {
+disableWishlistFilter();
+if(searchInput) searchInput.value = "";
 filterBtns.forEach(b => b.classList.toggle("active", b === btn));
 applyProductFilters();
 
@@ -310,10 +315,19 @@ toast.classList.remove("show");
 ========================= */
 
 let wishlist = [];
+const productCards = [...document.querySelectorAll(".product-card")];
+function getStableProductId(card, index){
+    return String(card?.dataset.adminProductId || card?.dataset.productId || `legacy-${index}`).trim();
+}
 try {
     const storedWishlist = JSON.parse(localStorage.getItem("wishlist") || "[]");
-    const productCount = document.querySelectorAll(".product-card").length;
-    wishlist = Array.isArray(storedWishlist) ? [...new Set(storedWishlist.filter(index => Number.isInteger(index) && index >= 0 && index < productCount))] : [];
+    const validIds = new Set(productCards.map((card,index) => getStableProductId(card,index)));
+    wishlist = Array.isArray(storedWishlist) ? [...new Set(storedWishlist.map(value => {
+        if (typeof value === "string") return validIds.has(value) ? value : null;
+        if (Number.isInteger(value) && value >= 0 && value < productCards.length) return getStableProductId(productCards[value],value);
+        return null;
+    }).filter(Boolean))] : [];
+    if(Array.isArray(storedWishlist) && storedWishlist.some(value => typeof value !== "string")) localStorage.setItem("wishlist", JSON.stringify(wishlist));
 } catch (error) {
     wishlist = [];
 }
@@ -321,10 +335,12 @@ try {
 document
 .querySelectorAll(".wishlist-btn")
 .forEach((btn,index)=>{
+const productId = getStableProductId(btn.closest(".product-card"),index);
 
-if(wishlist.includes(index)){
+if(wishlist.includes(productId)){
 btn.classList.add("active");
 }
+btn.setAttribute("aria-pressed", String(wishlist.includes(productId)));
 
 btn.addEventListener("click",()=>{
 
@@ -332,7 +348,7 @@ btn.classList.toggle("active");
 
 if(btn.classList.contains("active")){
 
-if(!wishlist.includes(index)) wishlist.push(index);
+if(!wishlist.includes(productId)) wishlist.push(productId);
 
 showToast(
 "❤️ Ditambahkan ke Wishlist"
@@ -340,9 +356,7 @@ showToast(
 
 }else{
 
-wishlist = wishlist.filter(
-item => item !== index
-);
+wishlist = wishlist.filter(item => item !== productId);
 
 showToast(
 "💔 Dihapus dari Wishlist"
@@ -354,6 +368,7 @@ localStorage.setItem(
 "wishlist",
 JSON.stringify(wishlist)
 );
+btn.setAttribute("aria-pressed", String(btn.classList.contains("active")));
 updateWishlistIndicator();
 if(wishlistShortcut?.classList.contains("active")){ applyProductFilters(); }
 
@@ -364,11 +379,28 @@ if(wishlistShortcut?.classList.contains("active")){ applyProductFilters(); }
 wishlistShortcut?.addEventListener("click", event => {
     const button = event.currentTarget;
     const shouldActivate = !button.classList.contains("active");
+    if(shouldActivate){
+        if(searchInput) searchInput.value = "";
+        filterBtns.forEach(filter => filter.classList.toggle("active", filter.dataset.category === "all"));
+    }
     button.classList.toggle("active", shouldActivate);
     button.setAttribute("aria-pressed", String(shouldActivate));
     applyProductFilters();
     document.getElementById("products")?.scrollIntoView({behavior:"smooth",block:"start"});
 });
+
+function disableWishlistFilter(){
+    if(!wishlistShortcut?.classList.contains("active")) return;
+    wishlistShortcut.classList.remove("active");
+    wishlistShortcut.setAttribute("aria-pressed", "false");
+}
+
+document.querySelectorAll('a[href^="#"]').forEach(anchor => anchor.addEventListener("click", () => {
+    disableWishlistFilter();
+    if(searchInput) searchInput.value = "";
+    filterBtns.forEach(filter => filter.classList.toggle("active", filter.dataset.category === "all"));
+    applyProductFilters();
+}));
 
 document.getElementById("searchShortcut")?.addEventListener("click", event => {
     event.preventDefault();
@@ -1240,12 +1272,12 @@ function preloadImages(){
 
 const images = [
 
-"assets/hero.jpg",
+"assets/bghero.webp",
 "assets/musangking.webp",
 "assets/blackthorn.webp",
 "assets/monthong.webp",
-"assets/kupas.jpg",
-"assets/pancake.jpg"
+"assets/kupas.webp",
+"assets/pancake.webp"
 
 ];
 
@@ -1531,7 +1563,7 @@ document.querySelectorAll(
 
 let heroIndex = 0;
 
-setInterval(()=>{
+if(heroSlides.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(()=>{
 
 heroSlides[heroIndex]
 .classList.remove("active");

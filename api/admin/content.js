@@ -174,6 +174,8 @@ function productDataFromBlock(block, id) {
     if (Array.isArray(parsed)) images = parsed.filter(item => typeof item === 'string' && item.trim()).slice(0, 10);
   } catch { images = []; }
   if (!images.length && primaryImage) images = [primaryImage];
+  // Card image is the source of truth for the admin's "Foto 1 · Utama" preview.
+  if (primaryImage) images = [primaryImage, ...images.filter(image => image !== primaryImage)].slice(0, 10);
   return {
     id,
     name: plainText(tagValue(block, 'h3')),
@@ -182,7 +184,7 @@ function productDataFromBlock(block, id) {
     category: CATEGORIES[getAttribute(card.openTag, 'data-category')] ? getAttribute(card.openTag, 'data-category') : 'lainnya',
     oldPrice: amountFromText(tagValue(block, 'p', 'old-price')),
     price: amountFromText(tagValue(block, 'p', 'price')),
-    image: images[0] || primaryImage,
+    image: primaryImage || images[0],
     images,
   };
 }
@@ -301,7 +303,7 @@ function getFaqData(html) {
 }
 function extractSiteSettings(html) {
   const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
-  const logoRegion = findElementByClass(html, 'div', 'logo');
+  const logoRegion = findElementByClass(html, 'a', 'logo');
   const logoTextRegion = findElementByClass(html, 'div', 'logo-text');
   const footerBrand = findElementByClass(html, 'div', 'footer-brand');
   const footerLinks = findElementByClass(html, 'div', 'footer-links');

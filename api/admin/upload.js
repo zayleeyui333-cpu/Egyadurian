@@ -126,7 +126,7 @@ function replaceFirstImageInClass(html, tagName, className, assetPath, label) {
   return html.slice(0, region.start) + updatedRegion + html.slice(region.end);
 }
 function replaceLogoHeaderImages(html, assetPath) {
-  let updated = replaceFirstImageInClass(html, 'div', 'logo', assetPath, 'logo header');
+  let updated = replaceFirstImageInClass(html, 'a', 'logo', assetPath, 'logo header');
   updated = replaceFirstImageInClass(updated, 'div', 'loader-content', assetPath, 'logo layar pemuatan');
   updated = replaceFirstImageInClass(updated, 'div', 'about-image', assetPath, 'logo bagian tentang');
   return updated;

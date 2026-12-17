@@ -633,10 +633,22 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
     });
 
     async function api(path, options = {}) {
-      const response = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...options, headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) } });
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 20000);
+      let response;
+      try {
+        response = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...options, signal: controller.signal, headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) } });
+      } catch (error) {
+        if (error.name === 'AbortError') throw new Error('Waktu tunggu habis. Hasil permintaan belum dapat dipastikan; muat ulang data terbaru sebelum mencoba lagi.');
+        throw error;
+      } finally { window.clearTimeout(timeout); }
       let data = {};
       try { data = await response.json(); } catch {}
-      if (!response.ok || data.ok === false) throw new Error(data.message || 'Permintaan gagal. Coba kembali.');
+      if (!response.ok || data.ok === false) {
+        const error = new Error(response.status === 409 ? 'Data voucher berubah bersamaan. Daftar terbaru perlu dimuat sebelum perubahan dicoba lagi.' : (data.message || 'Permintaan gagal. Coba kembali.'));
+        error.status = response.status;
+        throw error;
+      }
       return data;
     }
     function voucherStatus(message, type = '') {
@@ -659,15 +671,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
         rows.innerHTML = '<tr><td colspan="4">Belum ada voucher. Buat kode pertama menggunakan formulir di atas.</td></tr>';
         return;
       }
-      rows.innerHTML = voucherItems.map(voucher => `<tr>
+      rows.innerHTML = voucherItems.map(voucher => {
+        const protectedVoucher = String(voucher.code).toUpperCase() === 'HEMAT';
+        const protectedAttr = protectedVoucher ? ' disabled title="Voucher resmi HEMAT dilindungi"' : '';
+        return `<tr>
         <td><strong>${esc(voucher.code)}</strong></td><td>${Number(voucher.discountPercent)}%</td>
         <td>${voucher.active ? 'Aktif' : 'Nonaktif'}</td>
         <td><div class="voucher-actions">
-          <button class="secondary" type="button" data-voucher-action="edit" data-id="${esc(voucher.id)}">Edit</button>
-          <button class="secondary" type="button" data-voucher-action="toggle" data-id="${esc(voucher.id)}" aria-label="${voucher.active ? 'Nonaktifkan' : 'Aktifkan'} ${esc(voucher.code)}">${voucher.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
-          <button class="danger" type="button" data-voucher-action="delete" data-id="${esc(voucher.id)}">Hapus</button>
+          <button class="secondary" type="button" data-voucher-action="edit" data-id="${esc(voucher.id)}"${protectedAttr}>Edit</button>
+          <button class="secondary" type="button" data-voucher-action="toggle" data-id="${esc(voucher.id)}" aria-label="${voucher.active ? 'Nonaktifkan' : 'Aktifkan'} ${esc(voucher.code)}"${protectedAttr}>${voucher.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+          <button class="danger" type="button" data-voucher-action="delete" data-id="${esc(voucher.id)}"${protectedAttr}>Hapus</button>
         </div></td>
-      </tr>`).join('');
+      </tr>`;
+      }).join('');
     }
     async function loadVouchers() {
       const result = await api('/api/admin/vouchers');
@@ -690,7 +706,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
         renderVouchers(result.vouchers);
         resetVoucherForm();
         voucherStatus('Voucher tersimpan pada GitHub.', 'success');
-      } catch (error) { voucherStatus(error.message, 'error'); }
+      } catch (error) {
+        voucherStatus(error.message, 'error');
+        if (error.status === 409) { try { await loadVouchers(); voucherStatus('Data berubah bersamaan. Daftar terbaru sudah dimuat; periksa sebelum mencoba lagi.', 'error'); } catch {} }
+      }
       finally { setVoucherBusy(false); }
     });
     $('#voucherCancelEdit').addEventListener('click', resetVoucherForm);
