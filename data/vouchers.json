@@ -1,8 +1,8 @@
 [
   {
     "id": "2b4c67f0-a65e-494c-8e65-840969429a69",
-    "code": "MAKAN",
-    "discountPercent": 20,
-    "active": false
+    "code": "HEMAT",
+    "discountPercent": 10,
+    "active": true
   }
 ]
